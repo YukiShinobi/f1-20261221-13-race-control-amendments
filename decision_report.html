@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Race control | Strategy decision audit</title>
+<style>
+:root{color-scheme:dark;--base:#110d11;--surface:#1d141a;--burgundy:#5c1228;--rose:#ff527e;--white:#fff5eb;--muted:#c7b5bf;--rule:#482934}
+*{box-sizing:border-box}body{margin:0;color:var(--white);background:var(--base);font:15px/1.55 system-ui,sans-serif}main{max-width:1180px;margin:auto;padding:clamp(16px,4vw,48px)}
+header{padding-bottom:24px;border-bottom:1px solid var(--rule)}h1{font-size:clamp(26px,4vw,42px);line-height:1.15;margin:0 0 8px;letter-spacing:-.04em}h2{font-size:19px;margin:0 0 14px}
+p{margin:8px 0;color:var(--muted)}.eyebrow{font:12px/1.4 ui-monospace,monospace;color:var(--rose);text-transform:uppercase;letter-spacing:.12em;margin-bottom:10px}
+.panel{margin-top:24px;border:1px solid var(--rule);background:var(--surface);border-radius:12px;overflow:hidden;padding:20px}.table-wrap{overflow:auto}
+table{width:100%;border-collapse:collapse;white-space:nowrap;font-variant-numeric:tabular-nums}td,th{padding:10px 12px;text-align:left;border-bottom:1px solid var(--rule)}th{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}tr:last-child td{border-bottom:none}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}.metric{padding:18px;border-radius:8px;background:var(--burgundy);min-width:0}label,.metric small{color:var(--muted);display:block;font-size:12px}.metric strong{display:block;font-size:clamp(17px,3vw,26px);line-height:1.3;margin-top:6px;overflow-wrap:anywhere}
+select{font:inherit;background:var(--base);border:1px solid var(--rose);color:var(--white);padding:10px;border-radius:6px;width:min(100%,440px);margin-top:6px}
+.strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(38px,1fr));gap:4px;margin:12px 0}.lap{background:#3c2230;border:1px solid var(--rule);border-radius:4px;text-align:center;min-height:54px;padding:4px 2px;font-size:12px;line-height:1.45}.lap.wet{background:#433849}.lap.stop{border:2px solid var(--rose);font-weight:700}.lap span{display:block;font-size:10px;color:var(--muted)}.detail-layout{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px}.detail-layout h3{font-size:14px;color:var(--muted);margin:0 0 8px}.box{border:1px solid var(--rule);border-radius:8px;padding:12px;overflow:auto}.call{display:flex;justify-content:space-between;gap:16px;padding:7px 0;border-bottom:1px solid var(--rule)}.call:last-child{border-bottom:0}
+#evidence{display:block;overflow-wrap:anywhere;white-space:pre-wrap;font:12px/1.5 ui-monospace,monospace;color:var(--muted)}details summary{cursor:pointer;color:var(--white)}footer{font-size:12px;color:var(--muted);padding-top:16px}.warning{color:var(--rose);font-weight:600}
+@media(max-width:650px){.grid,.detail-layout{grid-template-columns:1fr}.panel{padding:14px}.metric{padding:12px}}@media print{body{background:white;color:black}.panel,.metric,.lap{background:white;color:black}p,th,label,.metric small,#evidence{color:#333}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="eyebrow">Motorsport engineering / Portfolio simulation</div>
+<h1>Strategy decision audit</h1>
+<p>Compare full-race counterfactuals as notices are received. Recorded rainfall and garage stock stay fixed across every comparison. This offline analytical exercise is not a live pit call or official race-control interpretation.</p>
+</header>
+<section class="panel">
+<h2>Instruction history</h2>
+<div class="table-wrap">
+<table><thead><tr><th>Sequence</th><th>Notice</th><th>Outcome</th><th>Pit after lap</th><th>Predicted total</th><th>Change vs first feasible</th></tr></thead>
+<tbody><!-- SUMMARY_ROWS --></tbody></table>
+</div>
+</section>
+<section class="panel" id="inspector" hidden>
+<h2>Inspect a decision</h2>
+<label for="snapshot">Notice cutoff (inclusive)</label>
+<select id="snapshot"></select>
+<div class="grid">
+<div class="metric"><small>Preferred first stop</small><strong id="stop">—</strong></div>
+<div class="metric"><small>Predicted race time</small><strong id="time">—</strong></div>
+<div class="metric"><small>Change vs first feasible</small><strong id="delta">—</strong></div>
+</div>
+<p id="status" role="status"></p>
+<div id="plan" hidden>
+<p>Lap conditions and fitted compounds. Rose borders mark stops after the lap. SC = safety car, VSC = virtual safety car.</p>
+<div class="strip" id="laps" aria-label="Lap-by-lap strategy"></div>
+<div class="detail-layout">
+<div class="box"><h3>Physical tyre sets</h3><div id="picks"></div></div>
+<div class="box"><h3>Feasible first calls (gap to best)</h3><div id="calls"></div></div>
+</div>
+</div>
+<div class="detail-layout">
+<div class="box"><h3>Effective changes since previous selected cutoff</h3><div id="changes"></div></div>
+<div class="box"><h3>Retrospective corrections and conflicts</h3><div id="corrections"></div></div>
+</div>
+</section>
+<noscript><p>Enable JavaScript to inspect individual lap ledgers. The summary table is available without scripts.</p></noscript>
+<section class="panel">
+<h2>Evidence</h2>
+<details><summary>Weather, available stock and reproducibility hashes</summary><pre id="evidence"></pre></details>
+<p>Hashes identify source bytes and program versions. They establish reproducibility, not authenticity or approval. Weather consensus is a modelling assumption and all bundled examples are synthetic.</p>
+</section>
+<footer>Blood Blackthorn Rose · Local report · No network requests or external dependencies</footer>
+</main>
+<script type="application/json" id="payload"><!-- REPORT_DATA --></script>
+<script>
+"use strict";
+const report = JSON.parse(document.getElementById("payload").textContent);
+const el = id => document.getElementById(id);
+const format = ms => ms.toLocaleString("en-GB") + " ms";
+const byline = (target, left, right) => {
+  const line = document.createElement("div");
+  line.className = "call";
+  for (const value of [left, right]) {
+    const span = document.createElement("span"); span.textContent = value; line.append(span);
+  }
+  target.append(line);
+};
+const interval = s => s.first === s.last ? "Lap " + s.first : "Laps " + s.first + "–" + s.last;
+function list(id, spans) {
+  const target = el(id); target.replaceChildren();
+  if (!spans.length) {target.textContent = "None"; return;}
+  for (const s of spans) {
+    byline(target, interval(s), Object.entries(s.detail).map(([key,value]) =>
+      key + ": " + (Array.isArray(value) ? value.join(" → ") : JSON.stringify(value))).join("; "));
+  }
+}
+function render(index) {
+  const row = report.snapshots[index], plan = row.plan;
+  el("stop").textContent = plan ? (plan.stops.length ? "Lap " + plan.stops[0] : "Stay out") : "Unavailable";
+  el("time").textContent = plan ? format(plan.total_ms) : "—";
+  el("delta").textContent = plan ? (row.delta_ms >= 0 ? "+" : "") + format(row.delta_ms) : "—";
+  const status = el("status");
+  status.className = plan ? "" : "warning";
+  status.textContent = plan ? "Feasible within the selected model and scanned stock." :
+    row.status === "conflict" ? "Blocked: unresolved instructions disagree. No plan was computed." :
+    "No feasible strategy within tyre life, stock, pit windows and two stops.";
+  el("plan").hidden = !plan;
+  for (const id of ["laps","picks","calls"]) el(id).replaceChildren();
+  if (plan) {
+    for (const item of plan.ledger) {
+      const node = document.createElement("div");
+      node.className = "lap" + (item.wet ? " wet" : "") + (plan.stops.includes(item.lap) ? " stop" : "");
+      const title = document.createElement("strong");
+      title.textContent = item.lap;
+      const desc = document.createElement("span");
+      desc.textContent = item.compound + (item.safety_car ? " · SC" : item.vsc ? " · VSC" : "");
+      node.title = "Lap " + item.lap + " · " + item.compound + " · " + format(item.pace_ms) + (item.pit_ms ? " + " + format(item.pit_ms) + " pit" : "");
+      node.append(title,desc);
+      el("laps").append(node);
+    }
+    row.picks.forEach(p => byline(el("picks"),"From lap " + p.first_lap,p.set + " / " + p.compound + " / age " + p.age));
+    row.calls.forEach(c => byline(el("calls"),c.first_stop === null ? "Stay out" : "After lap " + c.first_stop,"+" + format(c.gap_ms)));
+  }
+  list("changes", row.changes);
+  list("corrections", [...row.retrospective,...row.conflicts]);
+}
+for (const [index,row] of report.snapshots.entries()) {
+  const option = document.createElement("option");
+  option.value = index; option.textContent = row.sequence + " — " + (row.message || "Baseline") + " / " + row.status;
+  el("snapshot").append(option);
+}
+el("snapshot").addEventListener("change",event => render(Number(event.target.value)));
+el("snapshot").value = String(report.snapshots.length - 1);
+el("evidence").textContent = JSON.stringify({car:report.car,method:report.method,baseline_sequence:report.baseline_sequence,
+  rainfall:report.rainfall,stock:report.stock,input_sha256:report.input_sha256,program_sha256:report.program_sha256},null,2);
+el("inspector").hidden = false;
+render(report.snapshots.length - 1);
+</script>
+</body>
+</html>
