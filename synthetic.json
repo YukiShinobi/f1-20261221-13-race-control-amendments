@@ -1,0 +1,11 @@
+{
+  "laps": 12,
+  "messages": [
+    {"id":"A","seq":10,"received":2,"car":"*","topic":"pit","action":"closed","first":3,"last":5,"note":"Pit entry closed for recovery"},
+    {"id":"B","seq":11,"received":3,"car":"*","topic":"phase","action":"sc","first":4,"last":5,"note":"Safety car"},
+    {"id":"C","seq":12,"received":4,"replaces":"A","car":"*","topic":"pit","action":"closed","first":3,"last":4,"note":"Pit entry reopens on lap five"},
+    {"id":"D","seq":13,"received":4,"car":"07","topic":"pit","action":"open","first":4,"last":4,"note":"Car 07 may enter"},
+    {"id":"E","seq":14,"received":5,"replaces":"D","withdraw":true},
+    {"id":"F","seq":15,"received":6,"replaces":"C","car":"*","topic":"pit","action":"closed","first":4,"last":4,"note":"Correction to closure start"}
+  ]
+}

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="208" viewBox="0 0 780 208" font-family="monospace" fill="#fff5eb">
+<rect width="780" height="208" rx="14" fill="#110d11"/>
+<text font-size="16" x="26" y="35">PIT ENTRY  /  NOTICE HISTORY</text>
+<path stroke="#ff4777" stroke-width="3" d="M220 83H560M220 158H300"/>
+<g fill="#5c1228">
+<rect x="24" y="54" width="208" height="58" rx="8"/>
+<rect x="286" y="54" width="208" height="58" rx="8"/>
+<rect x="548" y="54" width="208" height="58" rx="8"/>
+<rect x="24" y="129" width="208" height="58" rx="8"/>
+<rect x="286" y="129" width="208" height="58" rx="8"/>
+</g>
+<g font-size="15" text-anchor="middle">
+<text x="128" y="88">A   Close 3–5</text><text x="390" y="88">C   Close 3–4</text>
+<text x="652" y="88">F   Close 4</text><text x="128" y="163">D   Allow 07 on 4</text>
+<text x="390" y="163">E   Withdraw D</text></g></svg>
