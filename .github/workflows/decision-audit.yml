@@ -1,0 +1,41 @@
+name: Strategy decision audit
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  evidence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: YukiShinobi/f1-20261221-19-weather-feed-consensus
+          ref: 498172e50db408588e6252daac66261638323f6d
+          path: local-data/weather
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: YukiShinobi/f1-20261221-11-tyre-tag-reconciler
+          ref: 46314be640b158e8e33249eebaa81144218e9ffc
+          path: local-data/tyres
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: YukiShinobi/Race-strategy-simulator
+          ref: 2043b2815444bffd13baa22c710871e1117a6d1e
+          path: local-data/simulator
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python3 -m unittest -v
+      - name: Verify the connected workflow
+        run: |
+          python3 check_decision_lab.py --weather local-data/weather --tyres local-data/tyres --simulator local-data/simulator
+          python3 decision_lab.py --weather local-data/weather --tyres local-data/tyres --simulator local-data/simulator --html local-data/report.html > local-data/audit.json
+      - run: npm install --no-save --package-lock=false playwright@1.62.1
+      - name: Inspect the disconnected browser report
+        run: CHROME_PATH=/usr/bin/google-chrome node check_browser.cjs local-data/report.html
